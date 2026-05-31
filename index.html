@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Continuum — prototype</title>
+<style>
+  :root {
+    --green: #1a7f4b;
+    --green-dark: #0f5132;
+    --green-soft: #e7f3ec;
+    --ink: #1c1c1e;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --bg: #f2f3f5;
+    --card: #ffffff;
+    --danger: #c0392b;
+    --venmo: #008cff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #d8dadf;
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .phone {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bg);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .banner {
+    background: #fff4d6;
+    color: #7a5a00;
+    font-size: 12px;
+    text-align: center;
+    padding: 6px 12px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 18px;
+    color: var(--green-dark);
+    letter-spacing: -0.3px;
+  }
+  .brand .dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--green);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 12px; font-weight: 800;
+  }
+  .restart {
+    border: 1px solid var(--line); background: #fff; color: var(--muted);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    padding: 8px 14px; min-height: 40px; border-radius: 10px;
+  }
+  .screen {
+    flex: 1;
+    padding: 22px 20px 28px;
+    display: none;
+    flex-direction: column;
+    animation: fade 0.25s ease;
+  }
+  .screen.active { display: flex; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to {opacity:1; transform:none;} }
+  h1 { font-size: 26px; margin: 4px 0 6px; letter-spacing: -0.5px; }
+  h2 { font-size: 21px; margin: 0 0 4px; letter-spacing: -0.4px; }
+  .sub { color: var(--muted); font-size: 15px; line-height: 1.45; margin: 0 0 18px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .label { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+  .btn {
+    display: block; width: 100%;
+    background: var(--green); color: #fff;
+    border: none; border-radius: 14px;
+    padding: 16px; font-size: 17px; font-weight: 700;
+    cursor: pointer; margin-top: auto;
+    transition: transform 0.06s ease, background 0.15s ease;
+  }
+  .btn:active { transform: scale(0.985); }
+  .btn:disabled { background: #b9c2bd; cursor: default; }
+  .btn.secondary { background: var(--green-soft); color: var(--green-dark); margin-top: 10px; }
+  .btn.ghost { background: none; color: var(--muted); font-weight: 600; margin-top: 10px; }
+  .spacer { flex: 1; }
+
+  .game-opt {
+    display: flex; align-items: center; gap: 14px;
+    border: 2px solid var(--line); border-radius: 14px;
+    padding: 16px; margin-bottom: 12px; cursor: pointer;
+    background: #fff; transition: border 0.15s ease, background 0.15s ease;
+  }
+  .game-opt.selected { border-color: var(--green); background: var(--green-soft); }
+  .game-opt .emoji { font-size: 26px; }
+  .game-opt .gtitle { font-weight: 700; font-size: 16px; }
+  .game-opt .gdesc { font-size: 13px; color: var(--muted); }
+
+  .stepper { display: flex; align-items: center; justify-content: space-between; }
+  .stepper .amount { font-size: 34px; font-weight: 800; color: var(--green-dark); }
+  .step-btn {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 2px solid var(--green); background: #fff; color: var(--green);
+    font-size: 24px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .potline { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .potline .pk { color: var(--muted); font-size: 14px; }
+  .potline .pv { font-size: 18px; font-weight: 800; }
+  .hint-strong { font-size: 13px; color: var(--green-dark); background: var(--green-soft); border-radius: 10px; padding: 9px 12px; margin-top: 12px; line-height: 1.4; }
+
+  .player {
+    display: flex; align-items: center; gap: 12px;
+    padding: 13px 0; border-bottom: 1px solid var(--line);
+  }
+  .player:last-child { border-bottom: none; }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--green-soft); color: var(--green-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15px;
+  }
+  .pname { flex: 1; font-weight: 600; font-size: 16px; }
+  .ptag { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .ptag.in { color: var(--green); }
+  .pill-btn {
+    border: 2px solid var(--green); background: #fff; color: var(--green);
+    border-radius: 999px; padding: 9px 18px; font-size: 14px; font-weight: 700; cursor: pointer; min-height: 40px;
+  }
+  .pill-btn:disabled { border-color: var(--line); color: var(--muted); background: var(--bg); }
+
+  .linkbox {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 14px; font-size: 14px; color: var(--muted); margin-bottom: 4px;
+  }
+  .copy { color: var(--green); font-weight: 700; cursor: pointer; padding: 4px 6px; }
+
+  .winner-opt {
+    display: flex; align-items: center; gap: 12px;
+    border: 2px solid var(--line); border-radius: 14px; padding: 13px 14px; margin-bottom: 10px;
+    cursor: pointer; background: #fff;
+  }
+  .winner-opt.selected { border-color: var(--green); background: var(--green-soft); }
+
+  /* Settle screen — the key one */
+  .payout-card { padding: 20px 18px; }
+  .payout-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; font-size: 17px; }
+  .payout-row + .payout-row { border-top: 1px solid var(--line); }
+  .payout-row .k { color: var(--ink); }
+  .payout-row .v { font-weight: 700; }
+  .payout-row.fee .k, .payout-row.fee .v { color: var(--danger); font-weight: 800; }
+  .payout-row.total { border-top: 2px solid var(--ink); margin-top: 4px; padding-top: 16px; }
+  .payout-row.total .k { font-weight: 800; font-size: 18px; }
+  .payout-row.total .v { font-weight: 800; font-size: 26px; color: var(--green-dark); }
+
+  .settle-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .settle-row:last-child { border-bottom: none; }
+  .settle-row .amt { font-weight: 800; }
+  .settle-row.feepay { color: var(--danger); }
+  .settle-row.feepay .amt { color: var(--danger); }
+  .settle-row.feepay em { font-style: normal; font-weight: 700; }
+
+  .noncustodial {
+    background: var(--green-soft); border-radius: 12px; padding: 12px 14px;
+    font-size: 13px; color: var(--green-dark); line-height: 1.45; margin: 4px 0 14px;
+  }
+  .venmo-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--venmo); color: #fff; border: none; border-radius: 12px;
+    padding: 14px; font-size: 16px; font-weight: 700; width: 100%; cursor: pointer;
+  }
+  .worthit { display: flex; gap: 10px; justify-content: center; }
+  .wi-btn {
+    flex: 1; border: 2px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; min-height: 48px;
+  }
+  .wi-btn.sel { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }
+  .check { color: var(--green); font-weight: 800; }
+  .center { text-align: center; }
+  .big-emoji { font-size: 46px; text-align: center; margin: 10px 0; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="banner">PROTOTYPE — play demo, no real money moves</div>
+  <div class="topbar">
+    <div class="brand"><span class="dot">C</span> Continuum</div>
+    <button class="restart" onclick="restart()">Restart</button>
+  </div>
+
+  <!-- WELCOME -->
+  <section class="screen active" id="welcome">
+    <div class="big-emoji">⛳️</div>
+    <h1>Run your group's golf pot.</h1>
+    <p class="sub">Start a pot, your group joins with one tap, everyone confirms the result, and Continuum does the math. You settle up directly with each other.</p>
+    <div class="card">
+      <div class="label">How it works</div>
+      <div class="player"><div class="avatar">1</div><div class="pname">Start a pot &amp; set the buy-in</div></div>
+      <div class="player"><div class="avatar">2</div><div class="pname">Your group joins by tapping a link</div></div>
+      <div class="player"><div class="avatar">3</div><div class="pname">Confirm who won</div></div>
+      <div class="player"><div class="avatar">4</div><div class="pname">Continuum splits it, you pay each other</div></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" onclick="go('create')">Start a pot</button>
+  </section>
+
+  <!-- CREATE -->
+  <section class="screen" id="create">
+    <h2>Start a pot</h2>
+    <p class="sub">Pick the game and the buy-in per player.</p>
+
+    <div class="label">Game</div>
+    <div class="game-opt selected" id="game-ctp" onclick="pickGame('ctp')">
+      <span class="emoji">🎯</span>
+      <div><div class="gtitle">Closest to the pin</div><div class="gdesc">Closest on the par 3 takes the pot</div></div>
+    </div>
+    <div class="game-opt" id="game-longdrive" onclick="pickGame('longdrive')">
+      <span class="emoji">💪</span>
+      <div><div class="gtitle">Long drive</div><div class="gdesc">Longest drive on the hole takes the pot</div></div>
+    </div>
+
+    <div class="card" style="margin-top:8px;">
+      <div class="label">Buy-in per player</div>
+      <div class="stepper">
+        <button class="step-btn" onclick="changeBuyin(-5)">–</button>
+        <div class="amount" id="buyin-amt">$20</div>
+        <button class="step-btn" onclick="changeBuyin(5)">+</button>
+      </div>
+      <div class="potline">
+        <span class="pk">Pot with a full foursome</span>
+        <span class="pv" id="create-pot">$80</span>
+      </div>
+      <div class="hint-strong">Try a real pot. A guys'-trip closest-to-pin can run $50 a player — slide it up and watch the fee climb with it.</div>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="go('invite')">Create pot &amp; invite group</button>
+  </section>
+
+  <!-- INVITE -->
+  <section class="screen" id="invite">
+    <h2 id="invite-title">Closest to the pin · $20 buy-in</h2>
+    <p class="sub">Send this to your group. They join with one tap — no app to download, no account.</p>
+
+    <div class="linkbox">
+      <span>continuum.golf/j/4F9KQ</span>
+      <span class="copy" onclick="copyLink(this)">Copy</span>
+    </div>
+
+    <div class="card">
+      <div class="label">In the pot</div>
+      <div id="players-join"></div>
+      <div class="potline">
+        <span class="pk">Pot so far</span>
+        <span class="pv" id="invite-pot">$20</span>
+      </div>
+    </div>
+    <p class="sub center" id="join-hint">Tap a player to simulate them joining.</p>
+
+    <div class="spacer"></div>
+    <button class="btn" id="invite-next" disabled onclick="go('round')">Waiting for the group…</button>
+  </section>
+
+  <!-- ROUND / RESULT -->
+  <section class="screen" id="round">
+    <h2 id="round-title">Who won?</h2>
+    <p class="sub" id="round-sub">Round's done. The host enters the result, then everyone confirms it.</p>
+    <div id="winner-list"></div>
+    <div class="spacer"></div>
+    <button class="btn" id="round-next" disabled onclick="go('confirm')">Submit result</button>
+  </section>
+
+  <!-- CONFIRM -->
+  <section class="screen" id="confirm">
+    <h2>Confirm the result</h2>
+    <p class="sub" id="confirm-sub">Everyone in the pot confirms before any money moves. On a money round, this is the record if someone later disputes the result.</p>
+    <div class="card">
+      <div id="confirm-list"></div>
+    </div>
+    <p class="sub center" id="confirm-hint">Tap each player to confirm.</p>
+    <div class="spacer"></div>
+    <button class="btn" id="confirm-next" disabled onclick="go('payout')">See the payout</button>
+  </section>
+
+  <!-- PAYOUT / SETTLE -->
+  <section class="screen" id="payout">
+    <h2>Settle up</h2>
+    <p class="sub" id="payout-sub">Here's the split.</p>
+
+    <div class="card payout-card">
+      <div class="payout-row"><span class="k">Pot</span><span class="v" id="po-pot">$80</span></div>
+      <div class="payout-row fee"><span class="k">Continuum fee · 10% of the pot</span><span class="v" id="po-fee">–$8</span></div>
+      <div class="payout-row total"><span class="k" id="po-winner-label">Winner takes home</span><span class="v" id="po-winner">$72</span></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Who pays what</div>
+      <div id="settle-list"></div>
+    </div>
+
+    <div class="noncustodial">
+      🔒 Continuum never holds the pot. The group pays the winner directly on Venmo. The 10% fee is the only money that comes to us.
+    </div>
+    <button class="venmo-btn" onclick="settleVenmo()">Open Venmo to settle</button>
+    <p class="sub center" id="settle-status" style="min-height:18px; margin:8px 0 0;"></p>
+
+    <div class="card center" style="margin-top:14px;">
+      <div class="label">Be honest — would your group pay the $<span id="wi-fee">8</span> fee on this pot?</div>
+      <div class="worthit">
+        <button class="wi-btn" id="wi-yes" onclick="worthIt('yes')">Yes, worth it</button>
+        <button class="wi-btn" id="wi-no" onclick="worthIt('no')">No</button>
+      </div>
+      <p class="sub center" id="wi-note" style="min-height:20px; margin:10px 0 0;"></p>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="go('done')">Done</button>
+  </section>
+
+  <!-- DONE / REMATCH -->
+  <section class="screen" id="done">
+    <div class="big-emoji">🏆</div>
+    <h2 class="center">Nice round.</h2>
+    <p class="sub center" id="done-sub">That's the whole loop. Run it back next time, or check standings between rounds.</p>
+    <div class="spacer"></div>
+    <button class="btn" onclick="rematch()">Run it back</button>
+    <button class="btn ghost" onclick="restart()">Start over from the top</button>
+  </section>
+
+</div>
+
+<script>
+  var state = {
+    game: 'ctp',
+    buyin: 20,
+    players: [
+      { name: 'Jack', host: true,  joined: true,  confirmed: false },
+      { name: 'Ian',  host: false, joined: false, confirmed: false },
+      { name: 'Mike', host: false, joined: false, confirmed: false },
+      { name: 'Dave', host: false, joined: false, confirmed: false }
+    ],
+    winnerIdx: null
+  };
+
+  var GAME_LABEL = { ctp: 'Closest to the pin', longdrive: 'Long drive' };
+  var WIN_PROMPT = { ctp: 'Who was closest to the pin?', longdrive: 'Who hit the longest drive?' };
+
+  function initials(name){ return name.slice(0,1).toUpperCase(); }
+  function joinedCount(){ return state.players.filter(function(p){return p.joined;}).length; }
+  function confirmedCount(){ return state.players.filter(function(p){return p.confirmed;}).length; }
+  function pot(){ return joinedCount() * state.buyin; }
+  function fee(){ return Math.floor(pot() * 0.10); }
+  function winnerName(){ return state.winnerIdx === null ? 'the winner' : state.players[state.winnerIdx].name; }
+
+  function go(id){
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    document.getElementById(id).classList.add('active');
+    if (id === 'invite') renderInvite();
+    if (id === 'round') renderRound();
+    if (id === 'confirm') renderConfirm();
+    if (id === 'payout') renderPayout();
+    window.scrollTo(0,0);
+  }
+
+  // CREATE
+  function pickGame(g){
+    state.game = g;
+    document.getElementById('game-ctp').classList.toggle('selected', g === 'ctp');
+    document.getElementById('game-longdrive').classList.toggle('selected', g === 'longdrive');
+  }
+  function changeBuyin(d){
+    state.buyin = Math.max(5, state.buyin + d);
+    document.getElementById('buyin-amt').textContent = '$' + state.buyin;
+    document.getElementById('create-pot').textContent = '$' + (state.buyin * 4);
+  }
+
+  // INVITE
+  function copyLink(el){
+    try { if (navigator.clipboard) navigator.clipboard.writeText('continuum.golf/j/4F9KQ'); } catch (e) {}
+    var prev = el.textContent;
+    el.textContent = 'Copied';
+    setTimeout(function(){ el.textContent = prev; }, 1200);
+  }
+  function renderInvite(){
+    document.getElementById('invite-title').textContent = GAME_LABEL[state.game] + ' · $' + state.buyin + ' buy-in';
+    var wrap = document.getElementById('players-join');
+    wrap.innerHTML = '';
+    state.players.forEach(function(p, i){
+      var row = document.createElement('div');
+      row.className = 'player';
+      var tag = p.host
+        ? '<span class="ptag in">Host · in</span>'
+        : (p.joined ? '<span class="ptag in">Joined ✓</span>'
+                    : '<button class="pill-btn" onclick="joinPlayer(' + i + ')">Tap to join</button>');
+      row.innerHTML = '<div class="avatar">' + initials(p.name) + '</div>' +
+                      '<div class="pname">' + p.name + '</div>' + tag;
+      wrap.appendChild(row);
+    });
+    document.getElementById('invite-pot').textContent = '$' + pot();
+    updateInviteBtn();
+  }
+  function joinPlayer(i){
+    state.players[i].joined = true;
+    renderInvite();
+  }
+  function updateInviteBtn(){
+    var btn = document.getElementById('invite-next');
+    var hint = document.getElementById('join-hint');
+    if (joinedCount() === state.players.length){
+      btn.disabled = false;
+      btn.textContent = "Everyone's in — start the round";
+      hint.textContent = 'Pot is set at $' + pot() + '.';
+    } else {
+      btn.disabled = true;
+      btn.textContent = 'Waiting for the group…';
+      hint.textContent = 'Tap a player to simulate them joining.';
+    }
+  }
+
+  // ROUND
+  function renderRound(){
+    document.getElementById('round-title').textContent = WIN_PROMPT[state.game];
+    document.getElementById('round-sub').textContent =
+      "Round's done. The host marks the winner, then everyone confirms.";
+    var list = document.getElementById('winner-list');
+    list.innerHTML = '';
+    state.players.forEach(function(p, i){
+      if (!p.joined) return;
+      var row = document.createElement('div');
+      row.className = 'winner-opt' + (state.winnerIdx === i ? ' selected' : '');
+      row.setAttribute('onclick', 'pickWinner(' + i + ')');
+      row.innerHTML = '<div class="avatar">' + initials(p.name) + '</div>' +
+                      '<div class="pname">' + p.name + (p.host ? ' (you)' : '') + '</div>' +
+                      (state.winnerIdx === i ? '<span class="check">✓</span>' : '');
+      list.appendChild(row);
+    });
+    document.getElementById('round-next').disabled = state.winnerIdx === null;
+  }
+  function pickWinner(i){
+    state.winnerIdx = i;
+    renderRound();
+  }
+
+  // CONFIRM
+  function renderConfirm(){
+    var list = document.getElementById('confirm-list');
+    list.innerHTML = '';
+    document.getElementById('confirm-sub').textContent =
+      winnerName() + ' is marked as the winner. Everyone confirms before any money moves. On a money round, this is the record if someone later disputes the result.';
+    state.players.forEach(function(p, i){
+      if (!p.joined) return;
+      var row = document.createElement('div');
+      row.className = 'player';
+      var tag = p.confirmed
+        ? '<span class="ptag in">Confirmed ✓</span>'
+        : '<button class="pill-btn" onclick="confirmPlayer(' + i + ')">Confirm</button>';
+      row.innerHTML = '<div class="avatar">' + initials(p.name) + '</div>' +
+                      '<div class="pname">' + p.name + (p.host ? ' (you)' : '') + '</div>' + tag;
+      list.appendChild(row);
+    });
+    updateConfirmBtn();
+  }
+  function confirmPlayer(i){
+    state.players[i].confirmed = true;
+    renderConfirm();
+  }
+  function updateConfirmBtn(){
+    var btn = document.getElementById('confirm-next');
+    var hint = document.getElementById('confirm-hint');
+    if (confirmedCount() === joinedCount()){
+      btn.disabled = false;
+      hint.textContent = 'All set — the result is locked in.';
+    } else {
+      btn.disabled = true;
+      hint.textContent = 'Tap each player to confirm.';
+    }
+  }
+
+  // PAYOUT / SETTLE
+  function renderPayout(){
+    var p = pot(), f = fee(), w = winnerName();
+    document.getElementById('po-pot').textContent = '$' + p;
+    document.getElementById('po-fee').textContent = '–$' + f;
+    document.getElementById('po-winner').textContent = '$' + (p - f);
+    document.getElementById('po-winner-label').textContent = w + ' takes home';
+    document.getElementById('payout-sub').textContent =
+      'A $' + p + ' pot · ' + GAME_LABEL[state.game].toLowerCase() + '. Here is the split.';
+    document.getElementById('wi-fee').textContent = f;
+
+    var list = document.getElementById('settle-list');
+    list.innerHTML = '';
+    state.players.forEach(function(pl, i){
+      if (!pl.joined || i === state.winnerIdx) return;
+      var row = document.createElement('div');
+      row.className = 'settle-row';
+      row.innerHTML = '<span>' + pl.name + ' pays ' + w + '</span><span class="amt">$' + state.buyin + '</span>';
+      list.appendChild(row);
+    });
+    var feeRow = document.createElement('div');
+    feeRow.className = 'settle-row feepay';
+    feeRow.innerHTML = '<span>' + w + ' pays Continuum <em>the fee</em></span><span class="amt">$' + f + '</span>';
+    list.appendChild(feeRow);
+
+    // reset transient state on every entry (so replay is clean)
+    document.getElementById('settle-status').textContent = '';
+    document.querySelectorAll('.wi-btn').forEach(function(b){ b.classList.remove('sel'); });
+    document.getElementById('wi-note').textContent = '';
+  }
+  function settleVenmo(){
+    document.getElementById('settle-status').textContent = 'Opening Venmo… (demo only)';
+  }
+  function worthIt(ans){
+    document.querySelectorAll('.wi-btn').forEach(function(b){ b.classList.remove('sel'); });
+    document.getElementById('wi-' + ans).classList.add('sel');
+    document.getElementById('wi-note').textContent = ans === 'yes'
+      ? 'Ask why, and what fee would be too high.'
+      : 'Ask what fee they would accept, or whether it is the fee or the idea they are rejecting.';
+  }
+
+  // RESET HELPERS
+  function rematch(){
+    state.players.forEach(function(p){ if(!p.host){ p.joined = false; } p.confirmed = false; });
+    state.winnerIdx = null;
+    go('invite');
+  }
+  function restart(){
+    state.game = 'ctp';
+    state.buyin = 20;
+    state.players.forEach(function(p){ if(!p.host){ p.joined = false; } p.confirmed = false; });
+    state.winnerIdx = null;
+    pickGame('ctp');
+    changeBuyin(0);
+    go('welcome');
+  }
+
+  // boot
+  changeBuyin(0);
+</script>
+</body>
+</html>
